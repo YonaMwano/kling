@@ -28,10 +28,24 @@ function Background({ type }: { type: string }) {
         return "#F5DEB3";
       case "sky":
         return "#1E90FF";
+      case "school":
+        return "#9ECDE5";
+      case "obby":
+        return "#291746";
+      case "beach":
+        return "#70C9E8";
+      case "castle":
+        return "#A9B6C5";
       default:
         return "#87CEEB";
     }
   }, [type]);
+  const obbyPlatforms: Array<[number, number, number, string]> = [
+    [-2.4, 0.15, 0, "#00A2FF"],
+    [0, 0.45, -1.5, "#F5CD30"],
+    [2.4, 0.75, -3, "#00B06B"],
+    [0, 1.05, -4.5, "#E2231A"],
+  ];
 
   return (
     <>
@@ -40,7 +54,21 @@ function Background({ type }: { type: string }) {
       <directionalLight position={[5, 10, 5]} intensity={1.6} castShadow />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]} receiveShadow>
         <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial color={type === "park" ? "#3CB371" : type === "room" ? "#C9A97A" : "#8B7355"} />
+        <meshStandardMaterial
+          color={
+            type === "park"
+              ? "#3CB371"
+              : type === "room"
+                ? "#C9A97A"
+                : type === "beach"
+                  ? "#EBCB82"
+                  : type === "obby"
+                    ? "#6B284E"
+                    : type === "school" || type === "castle"
+                      ? "#77808C"
+                      : "#8B7355"
+          }
+        />
       </mesh>
 
       {(type === "town" || type === "street") && (
@@ -129,6 +157,102 @@ function Background({ type }: { type: string }) {
           </mesh>
         </>
       )}
+      {type === "school" && (
+        <>
+          <mesh position={[0, 2.5, -6]} receiveShadow>
+            <boxGeometry args={[15, 6, 0.35]} />
+            <meshStandardMaterial color="#E5C99A" />
+          </mesh>
+          <mesh position={[0, 2.2, -5.78]}>
+            <boxGeometry args={[4.5, 1.8, 0.08]} />
+            <meshStandardMaterial color="#176B55" />
+          </mesh>
+          {[-3, 0, 3].map((x) => (
+            <group key={x} position={[x, 0, -2.6]}>
+              <mesh position={[0, 0.8, 0]} castShadow>
+                <boxGeometry args={[1.3, 0.12, 0.8]} />
+                <meshStandardMaterial color="#C68542" />
+              </mesh>
+              <mesh position={[0, 0.42, 0]} castShadow>
+                <boxGeometry args={[0.12, 0.75, 0.12]} />
+                <meshStandardMaterial color="#70482D" />
+              </mesh>
+            </group>
+          ))}
+        </>
+      )}
+      {type === "obby" && (
+        <>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.44, -2]}>
+            <planeGeometry args={[18, 18]} />
+            <meshStandardMaterial color="#F04458" emissive="#B91438" emissiveIntensity={0.45} />
+          </mesh>
+          {obbyPlatforms.map(([x, y, z, platformColor], index) => (
+            <mesh
+              key={index}
+              position={[x, y, z]}
+              castShadow
+            >
+              <boxGeometry args={[1.6, 0.35, 1.6]} />
+              <meshStandardMaterial color={platformColor} />
+            </mesh>
+          ))}
+          <mesh position={[0, 2.2, -6]}>
+            <torusGeometry args={[0.7, 0.12, 8, 20]} />
+            <meshStandardMaterial color="#F5CD30" emissive="#F5CD30" emissiveIntensity={0.7} />
+          </mesh>
+        </>
+      )}
+      {type === "beach" && (
+        <>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.48, -5]}>
+            <planeGeometry args={[30, 12]} />
+            <meshStandardMaterial color="#27A9D2" />
+          </mesh>
+          <group position={[-4, 0, -2]}>
+            <mesh position={[0, 1.25, 0]} rotation={[0, 0, -0.18]}>
+              <cylinderGeometry args={[0.12, 0.2, 2.5, 6]} />
+              <meshStandardMaterial color="#9B642F" />
+            </mesh>
+            <mesh position={[-0.3, 2.5, 0]} rotation={[0, 0, -0.3]}>
+              <boxGeometry args={[1.5, 0.18, 0.3]} />
+              <meshStandardMaterial color="#168A57" />
+            </mesh>
+            <mesh position={[0.35, 2.45, 0]}>
+              <boxGeometry args={[1.5, 0.18, 0.3]} />
+              <meshStandardMaterial color="#25A96B" />
+            </mesh>
+          </group>
+          <mesh position={[3, 0.1, -3]} castShadow>
+            <boxGeometry args={[1.2, 0.25, 1.2]} />
+            <meshStandardMaterial color="#FF8A3D" />
+          </mesh>
+        </>
+      )}
+      {type === "castle" && (
+        <>
+          {[-4, 4].map((x) => (
+            <group key={x} position={[x, 0, -5]}>
+              <mesh position={[0, 1.8, 0]} castShadow>
+                <boxGeometry args={[2, 4, 2]} />
+                <meshStandardMaterial color="#C5CBD3" />
+              </mesh>
+              <mesh position={[0, 4.1, 0]}>
+                <coneGeometry args={[1.5, 1.3, 4]} />
+                <meshStandardMaterial color={x < 0 ? "#E2231A" : "#00A2FF"} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 1.3, -6]} castShadow>
+            <boxGeometry args={[6, 2.8, 1.8]} />
+            <meshStandardMaterial color="#D9DEE5" />
+          </mesh>
+          <mesh position={[0, 0.3, -5.05]}>
+            <boxGeometry args={[1.1, 1.6, 0.08]} />
+            <meshStandardMaterial color="#68472E" />
+          </mesh>
+        </>
+      )}
     </>
   );
 }
@@ -144,6 +268,9 @@ export function RobloxScene({
   const activeCaption = showCaptions
     ? captions.find((c) => currentTime >= c.start && currentTime <= c.end)
     : undefined;
+  const captionText =
+    activeCaption?.text ||
+    (showCaptions ? currentScene?.dialogue : undefined);
 
   const action = currentScene?.characterAction || "idle";
   const bg = currentScene?.background || "town";
@@ -180,16 +307,20 @@ export function RobloxScene({
         )}
       </div>
 
-      {activeCaption && (
-        <div className="absolute bottom-[13%] left-0 right-0 flex justify-center px-4 pointer-events-none">
-          <div className="max-w-[92%] rounded-xl border-2 border-white/80 bg-black/85 px-4 py-2.5 text-center text-base font-black leading-snug text-white shadow-[0_3px_0_#111,0_0_18px_#000] [text-shadow:1px_2px_0_#111] sm:text-lg">
-            {activeCaption.text}
+      {captionText && (
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          className="absolute bottom-[14%] left-0 right-0 z-20 flex justify-center px-4 pointer-events-none"
+        >
+          <div className="max-w-[92%] rounded-xl border-2 border-yellow-300 bg-black/90 px-4 py-3 text-center text-lg font-black leading-snug text-white shadow-[0_4px_0_#111,0_0_20px_#000] [text-shadow:1px_2px_0_#111] sm:text-2xl">
+            {captionText}
           </div>
         </div>
       )}
 
       {currentTime < 2 && title && (
-        <div className="absolute top-[18%] left-0 right-0 flex justify-center px-4 pointer-events-none">
+        <div className="absolute top-[18%] left-0 right-0 z-10 flex justify-center px-4 pointer-events-none">
           <div className="max-w-[90%] -rotate-2 rounded-xl border-2 border-white bg-roblox-blue px-5 py-2 text-center text-lg font-black leading-tight text-white shadow-[0_5px_0_#07508a,0_10px_24px_#0008] sm:text-2xl">
             {title}
           </div>

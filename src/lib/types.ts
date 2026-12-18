@@ -5,7 +5,16 @@ export interface Scene {
   duration: number; // seconds
   camera: "front" | "side" | "top" | "close" | "wide";
   characterAction: "idle" | "walk" | "jump" | "wave" | "look" | "point";
-  background: "town" | "park" | "street" | "room" | "sky";
+  background:
+    | "town"
+    | "park"
+    | "street"
+    | "room"
+    | "sky"
+    | "school"
+    | "obby"
+    | "beach"
+    | "castle";
 }
 
 export interface ScriptResult {

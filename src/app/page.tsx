@@ -99,6 +99,19 @@ export default function HomePage() {
 
       const capData = await capRes.json();
       updateStep("captions", "done");
+      const timedCaptions = Array.isArray(capData.captions)
+        ? (capData.captions as CaptionSegment[]).filter(
+            (caption) => caption.text?.trim() && caption.end > caption.start
+          )
+        : [];
+      let sceneStart = 0;
+      const sceneCaptions = scriptData.scenes.flatMap((scene) => {
+        const start = sceneStart;
+        sceneStart += scene.duration;
+        return scene.dialogue?.trim()
+          ? [{ start, end: sceneStart, text: scene.dialogue.trim() }]
+          : [];
+      });
 
       // 4. Prepare composition
       updateStep("render", "running");
@@ -109,7 +122,7 @@ export default function HomePage() {
           title: scriptData.title,
           scenes: scriptData.scenes,
           audioUrl: ttsData.audioUrl,
-          captions: capData.captions as CaptionSegment[],
+          captions: timedCaptions.length > 0 ? timedCaptions : sceneCaptions,
           totalDuration: scriptData.totalDuration || duration,
         }),
       });

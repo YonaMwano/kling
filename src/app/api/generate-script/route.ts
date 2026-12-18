@@ -47,7 +47,7 @@ Rules:
 - Keep each scene description short because it appears as an on-screen label
 - camera: one of "front" | "side" | "top" | "close" | "wide"
 - characterAction: one of "idle" | "walk" | "jump" | "wave" | "look" | "point"
-- background: one of "town" | "park" | "street" | "room" | "sky"
+- background: one of "town" | "park" | "street" | "room" | "sky" | "school" | "obby" | "beach" | "castle"
 - Keep language simple and fun (Roblox kid-friendly tone)
 - fullScript should be the continuous narration that matches all dialogue parts
 - Make every scene visually interesting and easy to stage with blocky 3D characters`;
