@@ -30,6 +30,7 @@ Output ONLY valid JSON (no markdown, no explanation) with this exact structure:
       "duration": 5.5,
       "camera": "front",
       "characterAction": "idle",
+      "soundCue": "whoosh",
       "background": "town"
     }
   ],
@@ -47,6 +48,8 @@ Rules:
 - Keep each scene description short because it appears as an on-screen label
 - camera: one of "front" | "side" | "top" | "close" | "wide"
 - characterAction: one of "idle" | "walk" | "jump" | "wave" | "look" | "point"
+- soundCue: one of "whoosh" | "pop" | "impact" | "sparkle" | "footsteps"
+- Match sound cues to the action and use different cues across the story
 - background: one of "town" | "park" | "street" | "room" | "sky" | "school" | "obby" | "beach" | "castle"
 - Keep language simple and fun (Roblox kid-friendly tone)
 - fullScript should be the continuous narration that matches all dialogue parts

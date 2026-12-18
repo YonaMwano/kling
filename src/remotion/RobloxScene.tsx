@@ -1,18 +1,100 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { PerspectiveCamera } from "@react-three/drei";
 import { BlockyCharacter } from "./BlockyCharacter";
 import { Scene, CaptionSegment } from "@/lib/types";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
 
 interface RobloxSceneProps {
   currentScene: Scene | null;
   captions: CaptionSegment[];
   currentTime: number;
+  totalDuration: number;
   title?: string;
   portrait: boolean;
   showCaptions: boolean;
+  onCanvasReady: (canvas: HTMLCanvasElement) => void;
+}
+
+function CinematicCamera({
+  position,
+  fov,
+}: {
+  position: [number, number, number];
+  fov: number;
+}) {
+  const camera = useRef<THREE.PerspectiveCamera>(null);
+  const destination = useMemo(
+    () => new THREE.Vector3(...position),
+    [position[0], position[1], position[2]]
+  );
+
+  useFrame((_, delta) => {
+    if (!camera.current) return;
+    const ease = 1 - Math.exp(-delta * 3.5);
+    camera.current.position.lerp(destination, ease);
+    camera.current.fov += (fov - camera.current.fov) * ease;
+    camera.current.lookAt(0, 1, 0);
+    camera.current.updateProjectionMatrix();
+  });
+
+  return <PerspectiveCamera ref={camera} makeDefault position={position} fov={fov} />;
+}
+
+function RotatingHazard() {
+  const hazard = useRef<THREE.Group>(null);
+
+  useFrame((state) => {
+    if (!hazard.current) return;
+    hazard.current.rotation.y = state.clock.elapsedTime * 1.8;
+    hazard.current.position.y = 2.4 + Math.sin(state.clock.elapsedTime * 2.5) * 0.12;
+  });
+
+  return (
+    <group ref={hazard} position={[0, 2.4, -3.4]}>
+      <mesh>
+        <boxGeometry args={[3.2, 0.22, 0.22]} />
+        <meshStandardMaterial color="#FF355E" emissive="#FF1744" emissiveIntensity={0.8} />
+      </mesh>
+      <mesh rotation={[0, Math.PI / 2, 0]}>
+        <boxGeometry args={[2.2, 0.2, 0.2]} />
+        <meshStandardMaterial color="#F5CD30" emissive="#F5A623" emissiveIntensity={0.55} />
+      </mesh>
+      <mesh>
+        <sphereGeometry args={[0.35, 12, 12]} />
+        <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.5} />
+      </mesh>
+    </group>
+  );
+}
+
+function ReactionSparks({ active }: { active: boolean }) {
+  const sparks = useRef<THREE.Group>(null);
+
+  useFrame((state) => {
+    if (!sparks.current || !active) return;
+    sparks.current.rotation.y = state.clock.elapsedTime * 1.5;
+    sparks.current.scale.setScalar(0.9 + Math.sin(state.clock.elapsedTime * 8) * 0.12);
+  });
+
+  return (
+    <group ref={sparks} position={[0, 1.55, 0.45]} visible={active}>
+      {[
+        [-0.8, 0.35, 0],
+        [0.8, 0.35, 0],
+        [-0.55, -0.15, 0.1],
+        [0.55, -0.15, 0.1],
+        [0, 0.65, -0.1],
+      ].map((position, index) => (
+        <mesh key={index} position={position as [number, number, number]}>
+          <octahedronGeometry args={[0.12, 0]} />
+          <meshBasicMaterial color={index % 2 ? "#FFFFFF" : "#F5CD30"} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 function Background({ type }: { type: string }) {
@@ -261,9 +343,11 @@ export function RobloxScene({
   currentScene,
   captions,
   currentTime,
+  totalDuration,
   title,
   portrait,
   showCaptions,
+  onCanvasReady,
 }: RobloxSceneProps) {
   const activeCaption = showCaptions
     ? captions.find((c) => currentTime >= c.start && currentTime <= c.end)
@@ -271,6 +355,17 @@ export function RobloxScene({
   const captionText =
     activeCaption?.text ||
     (showCaptions ? currentScene?.dialogue : undefined);
+  const captionWords = captionText?.trim().split(/\s+/) || [];
+  const activeWordIndex = activeCaption && activeCaption.end > activeCaption.start
+    ? Math.min(
+        captionWords.length - 1,
+        Math.floor(
+          ((currentTime - activeCaption.start) /
+            (activeCaption.end - activeCaption.start)) *
+            captionWords.length
+        )
+      )
+    : -1;
 
   const action = currentScene?.characterAction || "idle";
   const bg = currentScene?.background || "town";
@@ -282,18 +377,35 @@ export function RobloxScene({
     close: { position: [0, 2.2, 4.3] as [number, number, number], fov: portrait ? 38 : 45 },
     wide: { position: [0, 3.8, 9] as [number, number, number], fov: portrait ? 48 : 55 },
   }[camera];
+  const reactionZoom = action === "jump" || action === "point" ? 0.88 : 1;
+  const actionSticker: Partial<Record<Scene["characterAction"], string>> = {
+    walk: "RUN!",
+    jump: "NO WAY!",
+    wave: "WAIT FOR IT!",
+    point: "LOOK!",
+  };
 
   return (
     <div className="w-full h-full relative rounded-xl overflow-hidden bg-black">
-      <Canvas shadows>
-        <PerspectiveCamera makeDefault position={cameraSettings.position} fov={cameraSettings.fov} />
+      <Canvas
+        shadows
+        gl={{ preserveDrawingBuffer: true }}
+        onCreated={({ gl }) => onCanvasReady(gl.domElement)}
+      >
+        <CinematicCamera
+          position={cameraSettings.position}
+          fov={cameraSettings.fov * reactionZoom}
+        />
         <Background type={bg} />
         <BlockyCharacter action={action} position={[0, 0, 0]} color="#00A2FF" />
         <BlockyCharacter
           action={action === "jump" ? "wave" : "idle"}
           position={[1.45, 0, -1.5]}
           color="#E2231A"
+          accessory="headphones"
         />
+        {bg === "obby" && <RotatingHazard />}
+        <ReactionSparks active={action === "jump" || action === "point"} />
       </Canvas>
 
       <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 pointer-events-none">
@@ -307,14 +419,28 @@ export function RobloxScene({
         )}
       </div>
 
+      {actionSticker[action] && (
+        <div className="absolute right-[8%] top-[35%] z-10 -rotate-6 rounded-full border-[3px] border-white bg-roblox-yellow px-4 py-2 text-sm font-black text-black shadow-[0_5px_0_#111] animate-bounce sm:text-lg">
+          {actionSticker[action]}
+        </div>
+      )}
+
       {captionText && (
         <div
           aria-live="polite"
           aria-atomic="true"
           className="absolute bottom-[14%] left-0 right-0 z-20 flex justify-center px-4 pointer-events-none"
         >
-          <div className="max-w-[92%] rounded-xl border-2 border-yellow-300 bg-black/90 px-4 py-3 text-center text-lg font-black leading-snug text-white shadow-[0_4px_0_#111,0_0_20px_#000] [text-shadow:1px_2px_0_#111] sm:text-2xl">
-            {captionText}
+          <div className="max-w-[92%] rounded-xl border-2 border-yellow-300 bg-black/90 px-4 py-3 text-center text-lg font-black leading-snug shadow-[0_4px_0_#111,0_0_20px_#000] [text-shadow:1px_2px_0_#111] sm:text-2xl">
+            {captionWords.map((word, index) => (
+              <span
+                key={`${word}-${index}`}
+                className={index === activeWordIndex ? "text-yellow-300" : "text-white"}
+              >
+                {index > 0 ? " " : ""}
+                {word}
+              </span>
+            ))}
           </div>
         </div>
       )}
@@ -323,6 +449,14 @@ export function RobloxScene({
         <div className="absolute top-[18%] left-0 right-0 z-10 flex justify-center px-4 pointer-events-none">
           <div className="max-w-[90%] -rotate-2 rounded-xl border-2 border-white bg-roblox-blue px-5 py-2 text-center text-lg font-black leading-tight text-white shadow-[0_5px_0_#07508a,0_10px_24px_#0008] sm:text-2xl">
             {title}
+          </div>
+        </div>
+      )}
+
+      {currentTime >= totalDuration - 2 && totalDuration > 0 && (
+        <div className="absolute left-0 right-0 top-[24%] z-10 flex justify-center px-5 pointer-events-none">
+          <div className="rounded-2xl border-2 border-white/90 bg-roblox-yellow px-5 py-3 text-center text-base font-black text-black shadow-[0_6px_0_#111] sm:text-xl">
+            YOUR TURN: WHAT HAPPENS NEXT?
           </div>
         </div>
       )}

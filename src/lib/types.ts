@@ -5,6 +5,7 @@ export interface Scene {
   duration: number; // seconds
   camera: "front" | "side" | "top" | "close" | "wide";
   characterAction: "idle" | "walk" | "jump" | "wave" | "look" | "point";
+  soundCue?: "whoosh" | "pop" | "impact" | "sparkle" | "footsteps";
   background:
     | "town"
     | "park"
