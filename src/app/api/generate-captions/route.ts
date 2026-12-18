@@ -6,6 +6,16 @@ import { CaptionSegment } from "@/lib/types";
 
 export const maxDuration = 60;
 
+interface VerboseTranscription {
+  text?: string;
+  duration?: number;
+  segments?: Array<{
+    start: number;
+    end: number;
+    text: string;
+  }>;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { audioUrl } = await req.json();
@@ -20,12 +30,12 @@ export async function POST(req: NextRequest) {
 
     const fileBuffer = await readFile(filePath);
 
-    const transcription = await groq.audio.transcriptions.create({
+    const transcription = (await groq.audio.transcriptions.create({
       file: new File([fileBuffer], filename, { type: "audio/wav" }),
       model: MODELS.whisper,
       temperature: 0,
       response_format: "verbose_json",
-    });
+    })) as unknown as VerboseTranscription;
 
     // Map segments
     const captions: CaptionSegment[] = [];
@@ -35,20 +45,20 @@ export async function POST(req: NextRequest) {
         captions.push({
           start: seg.start,
           end: seg.end,
-          text: seg.text.trim(),
+          text: (seg.text || "").trim(),
         });
       }
     } else if (transcription.text) {
       // Fallback single caption
       captions.push({
         start: 0,
-        end: 30,
+        end: transcription.duration || 30,
         text: transcription.text,
       });
     }
 
     return NextResponse.json({
-      text: transcription.text,
+      text: transcription.text || "",
       captions,
       duration: transcription.duration || 0,
     });
