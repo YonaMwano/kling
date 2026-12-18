@@ -53,7 +53,7 @@ Rules:
         { role: "user", content: idea },
       ],
       temperature: 0.8,
-      max_completion_tokens: 2048,
+      max_tokens: 2048,
       top_p: 1,
       stream: false,
     });
