@@ -17,7 +17,10 @@ export async function POST(req: NextRequest) {
     // Limit length for free tier safety
     const safeText = text.slice(0, 1200);
 
-    const response = await groq.audio.speech.create({
+    // Use type assertion because groq-sdk types may lag behind the actual API
+    const audioApi = groq.audio as any;
+
+    const response = await audioApi.speech.create({
       model: MODELS.tts,
       voice: "hannah",
       response_format: "wav",

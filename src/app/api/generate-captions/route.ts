@@ -6,16 +6,6 @@ import { CaptionSegment } from "@/lib/types";
 
 export const maxDuration = 60;
 
-interface VerboseTranscription {
-  text?: string;
-  duration?: number;
-  segments?: Array<{
-    start: number;
-    end: number;
-    text: string;
-  }>;
-}
-
 export async function POST(req: NextRequest) {
   try {
     const { audioUrl } = await req.json();
@@ -30,12 +20,13 @@ export async function POST(req: NextRequest) {
 
     const fileBuffer = await readFile(filePath);
 
+    // Type assertion for verbose_json response which includes segments
     const transcription = (await groq.audio.transcriptions.create({
       file: new File([fileBuffer], filename, { type: "audio/wav" }),
       model: MODELS.whisper,
       temperature: 0,
       response_format: "verbose_json",
-    })) as unknown as VerboseTranscription;
+    })) as any;
 
     // Map segments
     const captions: CaptionSegment[] = [];
