@@ -1,51 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
 import { groq, MODELS } from "@/lib/groq";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "node:crypto";
+import { joinWav, splitNarration, voiceoverStore } from "@/lib/voiceover";
 
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  let stage = "speech request";
   try {
-    const { text } = await req.json();
+    const body = await req.json().catch(() => null);
+    const text = typeof body?.text === "string" ? body.text.trim() : "";
 
-    if (!text || typeof text !== "string") {
+    if (!text) {
       return NextResponse.json({ error: "Text is required" }, { status: 400 });
     }
 
-    // Limit length for free tier safety
-    const safeText = text.slice(0, 1200);
+    if (text.length > 1200) {
+      return NextResponse.json({ error: "Voiceover text must be 1,200 characters or less" }, { status: 400 });
+    }
 
-    // Use type assertion because groq-sdk types may lag behind the actual API
-    const audioApi = groq.audio as any;
+    const audio = await Promise.all(splitNarration(text).map(async (input) => {
+      const response = await groq.audio.speech.create({
+        model: MODELS.tts,
+        voice: "hannah",
+        response_format: "wav",
+        input,
+      }, { timeout: 45_000, maxRetries: 0 });
+      return response.arrayBuffer();
+    }));
 
-    const response = await audioApi.speech.create({
-      model: MODELS.tts,
-      voice: "hannah",
-      response_format: "wav",
-      input: safeText,
-    });
+    stage = "WAV processing";
+    const wav = joinWav(audio);
+    stage = "audio storage";
+    const filename = `speech-${randomUUID()}.wav`;
+    await voiceoverStore().set(filename, wav);
 
-    const buffer = Buffer.from(await response.arrayBuffer());
-    const filename = `speech-${uuidv4()}.wav`;
-    const audioDir = path.join(process.cwd(), "public", "audio");
-
-    await mkdir(audioDir, { recursive: true });
-    const filePath = path.join(audioDir, filename);
-    await writeFile(filePath, buffer);
-
-    const audioUrl = `/audio/${filename}`;
-
-    return NextResponse.json({
-      audioUrl,
-      filename,
-    });
-  } catch (error: any) {
-    console.error("TTS error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to generate speech" },
-      { status: 500 }
-    );
+    return NextResponse.json({ audioUrl: `/api/voiceover/${filename}`, filename });
+  } catch (error) {
+    const status = typeof error === "object" && error !== null && "status" in error ? error.status : undefined;
+    console.error("Voiceover failed:", stage, status ?? (error instanceof Error ? error.name : "Unknown error"));
+    if (status === 429) {
+      return NextResponse.json({ error: "The speech service is busy. Try again shortly." }, { status: 429 });
+    }
+    const message = stage === "audio storage"
+      ? "The voiceover was generated but could not be saved. Try again shortly."
+      : stage === "WAV processing"
+        ? "The speech service returned unreadable audio. Try again shortly."
+        : "The speech service could not generate the voiceover. Try again shortly.";
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }

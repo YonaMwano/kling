@@ -1,32 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import { groq, MODELS } from "@/lib/groq";
-import { readFile } from "fs/promises";
-import path from "path";
 import { CaptionSegment } from "@/lib/types";
+import { isVoiceoverFilename, voiceoverStore } from "@/lib/voiceover";
 
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
-    const { audioUrl } = await req.json();
+    const body = await req.json().catch(() => null);
+    const audioUrl = body?.audioUrl;
+    const prefix = "/api/voiceover/";
+    const filename = typeof audioUrl === "string" && audioUrl.startsWith(prefix)
+      ? audioUrl.slice(prefix.length)
+      : "";
 
-    if (!audioUrl || typeof audioUrl !== "string") {
-      return NextResponse.json({ error: "audioUrl is required" }, { status: 400 });
+    if (!isVoiceoverFilename(filename)) {
+      return NextResponse.json({ error: "A generated voiceover URL is required" }, { status: 400 });
     }
 
-    // Resolve local file path from /audio/...
-    const filename = audioUrl.replace(/^\/audio\//, "");
-    const filePath = path.join(process.cwd(), "public", "audio", filename);
+    const audio = await voiceoverStore().get(filename, { type: "arrayBuffer" });
+    if (!audio) {
+      return NextResponse.json({ error: "Voiceover not found" }, { status: 404 });
+    }
 
-    const fileBuffer = await readFile(filePath);
-
-    // Type assertion for verbose_json response which includes segments
     const transcription = (await groq.audio.transcriptions.create({
-      file: new File([fileBuffer], filename, { type: "audio/wav" }),
+      file: new File([audio], filename, { type: "audio/wav" }),
       model: MODELS.whisper,
       temperature: 0,
       response_format: "verbose_json",
-    })) as any;
+      timestamp_granularities: ["segment"],
+    }, { timeout: 45_000, maxRetries: 0 })) as {
+      text: string;
+      duration?: number;
+      segments?: CaptionSegment[];
+    };
 
     // Map segments
     const captions: CaptionSegment[] = [];
@@ -53,11 +60,11 @@ export async function POST(req: NextRequest) {
       captions,
       duration: transcription.duration || 0,
     });
-  } catch (error: any) {
-    console.error("Captions error:", error);
+  } catch (error) {
+    console.error("Captions error:", error instanceof Error ? error.name : "Unknown error");
     return NextResponse.json(
-      { error: error.message || "Failed to generate captions" },
-      { status: 500 }
+      { error: "Could not generate captions. Try again shortly." },
+      { status: 502 }
     );
   }
 }

@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RobloxScene } from "@/remotion/RobloxScene";
+import dynamic from "next/dynamic";
 import { CompositionData, Scene } from "@/lib/types";
 import { Play, Pause, Download, RotateCcw } from "lucide-react";
+
+const RobloxScene = dynamic(
+  () => import("@/remotion/RobloxScene").then((module) => module.RobloxScene),
+  { ssr: false }
+);
 
 interface VideoPlayerProps {
   composition: CompositionData;
