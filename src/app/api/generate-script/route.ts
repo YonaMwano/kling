@@ -14,9 +14,9 @@ export async function POST(req: NextRequest) {
 
     const targetDuration = Math.min(Math.max(Number(duration) || 30, 15), 60);
 
-    const systemPrompt = `You are a professional Roblox-style short video script writer.
-Create a fun, visual, family-friendly short video script based on the user's idea.
-The video must be exactly around ${targetDuration} seconds long.
+    const systemPrompt = `You are a professional creator of high-retention Roblox story videos for TikTok, YouTube Shorts, and Reels.
+    Turn the user's idea into a fun, visual, family-friendly mini-story designed to work in a vertical 9:16 video.
+    The video must be exactly around ${targetDuration} seconds long.
 Output ONLY valid JSON (no markdown, no explanation) with this exact structure:
 
 {
@@ -25,7 +25,7 @@ Output ONLY valid JSON (no markdown, no explanation) with this exact structure:
   "scenes": [
     {
       "id": 1,
-      "description": "Visual description of what happens in this shot",
+      "description": "Very short on-screen scene label, 2 to 6 words",
       "dialogue": "The part of the narration spoken in this scene",
       "duration": 5.5,
       "camera": "front",
@@ -39,12 +39,18 @@ Output ONLY valid JSON (no markdown, no explanation) with this exact structure:
 Rules:
 - totalDuration must equal sum of all scene durations and be close to ${targetDuration}
 - Use 4 to 8 scenes
+- Open with a surprising, curiosity-building hook in the first spoken line; do not waste time introducing the story
+- Build a clear mini-story with escalating stakes, expressive reactions, and a funny, satisfying twist or payoff
+- End with a short, natural question or call to action that invites comments, without saying "like and subscribe"
+- Keep narration punchy and conversational; use short sentences that are easy to caption on a phone
+- Give each scene a distinct, immediately understandable visual beat; vary camera angles and actions instead of repeating them
+- Keep each scene description short because it appears as an on-screen label
 - camera: one of "front" | "side" | "top" | "close" | "wide"
 - characterAction: one of "idle" | "walk" | "jump" | "wave" | "look" | "point"
 - background: one of "town" | "park" | "street" | "room" | "sky"
 - Keep language simple and fun (Roblox kid-friendly tone)
 - fullScript should be the continuous narration that matches all dialogue parts
-- Make scenes visually interesting for blocky 3D characters`;
+- Make every scene visually interesting and easy to stage with blocky 3D characters`;
 
     const completion = await groq.chat.completions.create({
       model: MODELS.text,

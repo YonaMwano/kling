@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { CompositionData, Scene } from "@/lib/types";
-import { Play, Pause, Download, RotateCcw } from "lucide-react";
+import {
+  Captions,
+  Play,
+  Pause,
+  Download,
+  RotateCcw,
+  Smartphone,
+  Tv,
+} from "lucide-react";
 
 const RobloxScene = dynamic(
   () => import("@/remotion/RobloxScene").then((module) => module.RobloxScene),
@@ -18,6 +26,8 @@ export function VideoPlayer({ composition }: VideoPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [aspectRatio, setAspectRatio] = useState<"portrait" | "landscape">("portrait");
+  const [showCaptions, setShowCaptions] = useState(true);
   const [currentScene, setCurrentScene] = useState<Scene | null>(
     composition.scenes[0] || null
   );
@@ -90,17 +100,69 @@ export function VideoPlayer({ composition }: VideoPlayerProps) {
   return (
     <div className="w-full flex flex-col gap-4">
       {/* 3D Scene */}
-      <div className="aspect-video w-full bg-roblox-darker rounded-xl overflow-hidden border border-roblox-accent shadow-2xl">
+      <div
+        className={`w-full bg-roblox-darker rounded-xl overflow-hidden border border-roblox-accent shadow-2xl ${
+          aspectRatio === "portrait"
+            ? "aspect-[9/16] max-w-[390px] mx-auto"
+            : "aspect-video"
+        }`}
+      >
         <RobloxScene
           currentScene={currentScene}
           captions={composition.captions}
           currentTime={currentTime}
           title={composition.title}
+          portrait={aspectRatio === "portrait"}
+          showCaptions={showCaptions}
         />
       </div>
 
       {/* Controls */}
       <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 rounded-lg bg-roblox-darker p-1">
+            <button
+              type="button"
+              onClick={() => setAspectRatio("portrait")}
+              aria-pressed={aspectRatio === "portrait"}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                aspectRatio === "portrait"
+                  ? "bg-roblox-blue text-white"
+                  : "text-gray-400 hover:text-white"
+              }`}
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              9:16 Shorts
+            </button>
+            <button
+              type="button"
+              onClick={() => setAspectRatio("landscape")}
+              aria-pressed={aspectRatio === "landscape"}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                aspectRatio === "landscape"
+                  ? "bg-roblox-blue text-white"
+                  : "text-gray-400 hover:text-white"
+              }`}
+            >
+              <Tv className="h-3.5 w-3.5" />
+              16:9
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCaptions((visible) => !visible)}
+            aria-pressed={showCaptions}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+              showCaptions
+                ? "bg-roblox-green/15 text-roblox-green"
+                : "bg-roblox-darker text-gray-400 hover:text-white"
+            }`}
+          >
+            <Captions className="h-4 w-4" />
+            Captions {showCaptions ? "on" : "off"}
+          </button>
+        </div>
+
         {/* Progress bar */}
         <div className="w-full h-2 bg-roblox-accent rounded-full overflow-hidden">
           <div
@@ -112,7 +174,9 @@ export function VideoPlayer({ composition }: VideoPlayerProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={togglePlay}
+              aria-label={isPlaying ? "Pause video" : "Play video"}
               className="flex items-center justify-center w-12 h-12 rounded-full bg-roblox-blue hover:bg-blue-600 transition-colors shadow-lg"
             >
               {isPlaying ? (
@@ -122,7 +186,9 @@ export function VideoPlayer({ composition }: VideoPlayerProps) {
               )}
             </button>
             <button
+              type="button"
               onClick={restart}
+              aria-label="Restart video"
               className="flex items-center justify-center w-10 h-10 rounded-full bg-roblox-card hover:bg-roblox-accent transition-colors"
             >
               <RotateCcw className="w-4 h-4 text-gray-300" />
@@ -134,6 +200,7 @@ export function VideoPlayer({ composition }: VideoPlayerProps) {
 
           <button
             onClick={downloadAudio}
+            type="button"
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-roblox-card hover:bg-roblox-accent transition-colors text-sm text-gray-200"
           >
             <Download className="w-4 h-4" />

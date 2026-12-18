@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { groq, MODELS } from "@/lib/groq";
 import { CaptionSegment } from "@/lib/types";
-import { isVoiceoverFilename, voiceoverStore } from "@/lib/voiceover";
+import {
+  isVoiceoverFilename,
+  MAX_INLINE_AUDIO_BYTES,
+  voiceoverStore,
+} from "@/lib/voiceover";
 
 export const maxDuration = 60;
 
@@ -9,18 +13,38 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => null);
     const audioUrl = body?.audioUrl;
-    const prefix = "/api/voiceover/";
-    const filename = typeof audioUrl === "string" && audioUrl.startsWith(prefix)
-      ? audioUrl.slice(prefix.length)
-      : "";
+    const inlinePrefix = "data:audio/wav;base64,";
+    let audio: ArrayBuffer;
+    let filename = "voiceover.wav";
 
-    if (!isVoiceoverFilename(filename)) {
-      return NextResponse.json({ error: "A generated voiceover URL is required" }, { status: 400 });
-    }
+    if (typeof audioUrl === "string" && audioUrl.startsWith(inlinePrefix)) {
+      const base64 = audioUrl.slice(inlinePrefix.length);
+      if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) {
+        return NextResponse.json({ error: "Invalid voiceover audio data" }, { status: 400 });
+      }
 
-    const audio = await voiceoverStore().get(filename, { type: "arrayBuffer" });
-    if (!audio) {
-      return NextResponse.json({ error: "Voiceover not found" }, { status: 404 });
+      const bytes = Buffer.from(base64, "base64");
+      if (bytes.length > MAX_INLINE_AUDIO_BYTES) {
+        return NextResponse.json({ error: "Voiceover audio is too large to caption" }, { status: 413 });
+      }
+      if (bytes.toString("base64") !== base64) {
+        return NextResponse.json({ error: "Invalid voiceover audio data" }, { status: 400 });
+      }
+      audio = Uint8Array.from(bytes).buffer;
+    } else {
+      const prefix = "/api/voiceover/";
+      filename = typeof audioUrl === "string" && audioUrl.startsWith(prefix)
+        ? audioUrl.slice(prefix.length)
+        : "";
+      if (!isVoiceoverFilename(filename)) {
+        return NextResponse.json({ error: "A generated voiceover URL is required" }, { status: 400 });
+      }
+
+      const storedAudio = await voiceoverStore().get(filename, { type: "arrayBuffer" });
+      if (!storedAudio) {
+        return NextResponse.json({ error: "Voiceover not found" }, { status: 404 });
+      }
+      audio = storedAudio;
     }
 
     const transcription = (await groq.audio.transcriptions.create({

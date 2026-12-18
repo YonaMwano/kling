@@ -1,5 +1,7 @@
 import { getStore } from "@netlify/blobs";
 
+export const MAX_INLINE_AUDIO_BYTES = 3 * 1024 * 1024;
+
 export function voiceoverStore() {
   return getStore({
     name: "voiceovers",

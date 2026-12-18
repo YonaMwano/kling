@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { groq, MODELS } from "@/lib/groq";
-import { randomUUID } from "node:crypto";
-import { joinWav, splitNarration, voiceoverStore } from "@/lib/voiceover";
+import {
+  joinWav,
+  MAX_INLINE_AUDIO_BYTES,
+  splitNarration,
+} from "@/lib/voiceover";
 
 export const maxDuration = 60;
 
@@ -31,22 +34,24 @@ export async function POST(req: NextRequest) {
 
     stage = "WAV processing";
     const wav = joinWav(audio);
-    stage = "audio storage";
-    const filename = `speech-${randomUUID()}.wav`;
-    await voiceoverStore().set(filename, wav);
+    if (wav.byteLength > MAX_INLINE_AUDIO_BYTES) {
+      return NextResponse.json(
+        { error: "The generated voiceover is too large to deliver. Try a shorter story." },
+        { status: 413 }
+      );
+    }
 
-    return NextResponse.json({ audioUrl: `/api/voiceover/${filename}`, filename });
+    const audioUrl = `data:audio/wav;base64,${Buffer.from(wav).toString("base64")}`;
+    return NextResponse.json({ audioUrl });
   } catch (error) {
     const status = typeof error === "object" && error !== null && "status" in error ? error.status : undefined;
     console.error("Voiceover failed:", stage, status ?? (error instanceof Error ? error.name : "Unknown error"));
     if (status === 429) {
       return NextResponse.json({ error: "The speech service is busy. Try again shortly." }, { status: 429 });
     }
-    const message = stage === "audio storage"
-      ? "The voiceover was generated but could not be saved. Try again shortly."
-      : stage === "WAV processing"
-        ? "The speech service returned unreadable audio. Try again shortly."
-        : "The speech service could not generate the voiceover. Try again shortly.";
+    const message = stage === "WAV processing"
+      ? "The speech service returned unreadable audio. Try again shortly."
+      : "The speech service could not generate the voiceover. Try again shortly.";
     return NextResponse.json({ error: message }, { status: 502 });
   }
 }

@@ -26,7 +26,7 @@ export default function HomePage() {
   const [steps, setSteps] = useState([
     { id: "script", label: "Generate Script & Scenes", status: "pending" as StepStatus },
     { id: "tts", label: "Create Voiceover (Hannah)", status: "pending" as StepStatus },
-    { id: "captions", label: "Generate Timed Captions", status: "pending" as StepStatus },
+    { id: "captions", label: "Caption the Voiceover", status: "pending" as StepStatus },
     { id: "render", label: "Prepare 3D Animation", status: "pending" as StepStatus },
   ]);
 
@@ -169,8 +169,8 @@ export default function HomePage() {
             </span>
           </h2>
           <p className="text-gray-400 max-w-2xl mx-auto text-sm md:text-base">
-            Type a short idea → AI writes the script, generates voice, captions and
-            animates blocky 3D characters. Completely free.
+            Turn a short idea into a fast-paced Roblox story with AI narration,
+            timed captions, cinematic 3D scenes, and a vertical 9:16 Shorts preview.
           </p>
         </div>
 
@@ -266,9 +266,9 @@ export default function HomePage() {
                   <div className="w-20 h-20 rounded-2xl bg-roblox-darker border border-roblox-accent/40 flex items-center justify-center mb-5">
                     <Film className="w-8 h-8 opacity-40" />
                   </div>
-                  <p className="text-sm font-medium">Your video will appear here</p>
+                  <p className="text-sm font-medium">Your Roblox short will appear here</p>
                   <p className="text-xs mt-1 opacity-70">
-                    Enter an idea and click Generate
+                    Generate a story, then switch between 9:16 and 16:9
                   </p>
                 </div>
               )}
@@ -282,7 +282,7 @@ export default function HomePage() {
               </div>
               <div className="bg-roblox-card/50 rounded-xl py-3 px-2 border border-roblox-accent/30">
                 <Captions className="w-4 h-4 mx-auto mb-1 text-roblox-green" />
-                <p className="text-[11px] text-gray-400">Auto Captions</p>
+                <p className="text-[11px] text-gray-400">Sound Captions</p>
               </div>
               <div className="bg-roblox-card/50 rounded-xl py-3 px-2 border border-roblox-accent/30">
                 <Box className="w-4 h-4 mx-auto mb-1 text-roblox-yellow" />
